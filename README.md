@@ -175,93 +175,115 @@ pip install -r requirements.txt
 pytest -v
 ```
 
-### 2. Connect to Your AI Client (Antigravity, Claude, Codex)
+### 2. Connect to Your AI Client (UI vs. CLI vs. Config File)
 
-Choose **Mode A (`stdio` — local, no URL)** *or* **Mode B (`Streamable HTTP` — URL)**.
-*(If using Mode B locally, first start the server in a terminal with `python server.py --http`, which exposes `http://127.0.0.1:8000/mcp`. For a 24/7 public URL, deploy with `python server.py --http --host 0.0.0.0 --port $PORT`.)*
+You only need **one** method per client — they all configure the same connection under the hood:
+- **App UI (`+ Custom` / Connectors):** For **URL-based (`Streamable HTTP`)** servers (`http://.../mcp` or deployed `https://.../mcp`). Local `stdio` scripts are **not** added via UI URL boxes.
+- **CLI (`agy mcp add`, `claude mcp add`, `codex mcp add`):** Easiest way to add either **`stdio`** or **`Streamable HTTP`** without manually opening config files.
+- **Config File (`JSON` / `TOML`):** Universal way to register local **`stdio`** scripts (and remote URLs) in desktop apps.
+
+*(If using `Streamable HTTP` locally, start the server first in a terminal with `python server.py --http`, exposing `http://127.0.0.1:8000/mcp`. For a 24/7 public URL, deploy with `python server.py --http --host 0.0.0.0 --port $PORT`.)*
+
+#### Config File Locations (Quick Reference)
+
+| Client | Windows Path | macOS / Linux Path | UI Custom URL? |
+| :--- | :--- | :--- | :---: |
+| **Antigravity** | `%USERPROFILE%\.gemini\config\mcp_config.json` | `~/.gemini/config/mcp_config.json` | Yes (`Customizations → Installed → MCP Servers → + Custom`) |
+| **Claude Desktop** | `%APPDATA%\Claude\claude_desktop_config.json` | `~/Library/Application Support/Claude/claude_desktop_config.json` | No (`stdio` via JSON) |
+| **Claude Code** | `%USERPROFILE%\.claude.json` (or `<project>\.mcp.json`) | `~/.claude.json` | CLI (`claude mcp add`) |
+| **Claude Web / ChatGPT Web** | None (cloud only) | None (cloud only) | Yes (`Settings → Connectors → Add Custom MCP`) |
+| **OpenAI Codex** | `%USERPROFILE%\.codex\config.toml` | `~/.codex/config.toml` | CLI (`codex mcp add`) |
+| **Cursor** | `%USERPROFILE%\.cursor\mcp.json` | `~/.cursor/mcp.json` | Yes (`Settings → Tools & MCP`) |
 
 ---
 
-#### A) Antigravity (`~/.gemini/config/mcp_config.json`)
+#### A) Antigravity (App UI, CLI, or `mcp_config.json`)
 
-**Option 1 — `stdio` (Local):**
-```json
-{
-  "mcpServers": {
-    "weather-mcp": {
-      "command": "/ABSOLUTE/PATH/TO/weather-mcp/.venv/Scripts/python.exe",
-      "args": ["/ABSOLUTE/PATH/TO/weather-mcp/server.py"]
+- **Option 1 — `stdio` (Local via `mcp_config.json` or CLI):**
+  ```bash
+  agy mcp add weather-mcp -- /ABSOLUTE/PATH/TO/weather-mcp/.venv/Scripts/python.exe /ABSOLUTE/PATH/TO/weather-mcp/server.py
+  ```
+  Or add directly to `~/.gemini/config/mcp_config.json`:
+  ```json
+  {
+    "mcpServers": {
+      "weather-mcp": {
+        "command": "/ABSOLUTE/PATH/TO/weather-mcp/.venv/Scripts/python.exe",
+        "args": ["/ABSOLUTE/PATH/TO/weather-mcp/server.py"]
+      }
     }
   }
-}
-```
+  ```
 
-**Option 2 — `Streamable HTTP` (URL):**
-```json
-{
-  "mcpServers": {
-    "weather-mcp": {
-      "url": "http://127.0.0.1:8000/mcp"
+- **Option 2 — `Streamable HTTP` (URL via App UI, CLI, or `mcp_config.json`):**
+  - **App UI:** Open left sidebar → **Customizations** → **Installed** → **MCP Servers** → **`+ Custom`** → paste `http://127.0.0.1:8000/mcp` (or your deployed `https://.../mcp`) → **Save** & **Refresh**.
+  - **CLI:** `agy mcp add weather-mcp http://127.0.0.1:8000/mcp`
+  - **JSON (`mcp_config.json`):**
+    ```json
+    {
+      "mcpServers": {
+        "weather-mcp": {
+          "url": "http://127.0.0.1:8000/mcp"
+        }
+      }
     }
-  }
-}
-```
-> Restart Antigravity (or open a new chat) and search `weather-mcp` under **Plugins / MCP Servers** to verify `get_current_weather` and `get_daily_weather` are active.
+    ```
 
 ---
 
 #### B) Claude (Desktop, Claude Code & Claude Web)
 
-**Option 1 — `stdio` (Claude Desktop):**
-Add to `%APPDATA%\Claude\claude_desktop_config.json` (Windows) or `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS):
-```json
-{
-  "mcpServers": {
-    "weather-mcp": {
-      "command": "/ABSOLUTE/PATH/TO/weather-mcp/.venv/Scripts/python.exe",
-      "args": ["/ABSOLUTE/PATH/TO/weather-mcp/server.py"]
+- **Option 1 — `stdio` (Local via Claude Desktop JSON or Claude Code CLI):**
+  Add to `%APPDATA%\Claude\claude_desktop_config.json` (Windows) or `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS):
+  ```json
+  {
+    "mcpServers": {
+      "weather-mcp": {
+        "command": "/ABSOLUTE/PATH/TO/weather-mcp/.venv/Scripts/python.exe",
+        "args": ["/ABSOLUTE/PATH/TO/weather-mcp/server.py"]
+      }
     }
   }
-}
-```
-Or with **Claude Code CLI**:
-```bash
-claude mcp add weather-mcp -- /ABSOLUTE/PATH/TO/weather-mcp/.venv/Scripts/python.exe /ABSOLUTE/PATH/TO/weather-mcp/server.py
-```
-
-**Option 2 — `Streamable HTTP` (URL):**
-- **Claude Code CLI:**
-  ```bash
-  claude mcp add --transport http weather-mcp http://127.0.0.1:8000/mcp
   ```
-- **Claude Web:** Go to **Settings → Connectors → Add custom connector** and paste your deployed `https://your-domain/mcp` URL.
+  Or with **Claude Code CLI**:
+  ```bash
+  claude mcp add weather-mcp -- /ABSOLUTE/PATH/TO/weather-mcp/.venv/Scripts/python.exe /ABSOLUTE/PATH/TO/weather-mcp/server.py
+  ```
+
+- **Option 2 — `Streamable HTTP` (URL via Claude Code CLI or Claude Web UI):**
+  - **Claude Code CLI:** `claude mcp add --transport http weather-mcp http://127.0.0.1:8000/mcp`
+  - **Claude Web UI:** **Settings → Connectors → Add custom connector** → paste your deployed `https://your-domain/mcp` URL.
 
 ---
 
 #### C) OpenAI Codex (`~/.codex/config.toml` or CLI)
 
-**Option 1 — `stdio` (Local):**
-Add to `~/.codex/config.toml`:
-```toml
-[mcp_servers.weather-mcp]
-command = "/ABSOLUTE/PATH/TO/weather-mcp/.venv/Scripts/python.exe"
-args = ["/ABSOLUTE/PATH/TO/weather-mcp/server.py"]
-```
-Or via CLI:
-```bash
-codex mcp add weather-mcp -- /ABSOLUTE/PATH/TO/weather-mcp/.venv/Scripts/python.exe /ABSOLUTE/PATH/TO/weather-mcp/server.py
-```
+- **Option 1 — `stdio` (Local):**
+  ```bash
+  codex mcp add weather-mcp -- /ABSOLUTE/PATH/TO/weather-mcp/.venv/Scripts/python.exe /ABSOLUTE/PATH/TO/weather-mcp/server.py
+  ```
+  Or in `~/.codex/config.toml`:
+  ```toml
+  [mcp_servers.weather-mcp]
+  command = "/ABSOLUTE/PATH/TO/weather-mcp/.venv/Scripts/python.exe"
+  args = ["/ABSOLUTE/PATH/TO/weather-mcp/server.py"]
+  ```
 
-**Option 2 — `Streamable HTTP` (URL):**
-Add to `~/.codex/config.toml`:
-```toml
-[mcp_servers.weather-mcp]
-url = "http://127.0.0.1:8000/mcp"
-```
-Or via CLI:
-```bash
-codex mcp add weather-mcp --url http://127.0.0.1:8000/mcp
-```
+- **Option 2 — `Streamable HTTP` (URL):**
+  ```bash
+  codex mcp add weather-mcp --url http://127.0.0.1:8000/mcp
+  ```
+  Or in `~/.codex/config.toml`:
+  ```toml
+  [mcp_servers.weather-mcp]
+  url = "http://127.0.0.1:8000/mcp"
+  ```
+
+---
+
+#### D) ChatGPT Web (UI Only — Public URL)
+
+Deploy the server with `python server.py --http --host 0.0.0.0 --port $PORT`, then go to **Settings → Connectors → Add Custom MCP** and paste your `https://your-domain/mcp` URL.
 
 ---
 
