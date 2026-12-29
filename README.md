@@ -15,10 +15,10 @@ Large Language Models (Claude, ChatGPT, Gemini) cannot call live APIs or look up
 
 An MCP server can run in **two transport modes** (this repo supports both):
 
-| Mode | Transport | Best For | How It Runs |
-| :--- | :--- | :--- | :--- |
-| **Local** | `stdio` | Desktop/CLI tools on your machine (Antigravity, Claude Desktop, Codex, Cursor) | No URL — the AI app launches `python server.py` automatically in the background |
-| **Remote / URL** | `streamable-http` | Web apps (Claude Web, ChatGPT Web), n8n, or team servers | You (or a cloud host) run `python server.py --http` and connect via the `/mcp` URL |
+| Mode | Entrypoint | Transport | Best For | How It Runs |
+| :--- | :--- | :--- | :--- | :--- |
+| **Local** | `run_stdio.py` | `stdio` | Desktop/CLI tools (Antigravity, Claude Desktop, Codex, Cursor) | No URL — the AI app launches `python run_stdio.py` automatically |
+| **Remote / URL** | `run_http.py` | `streamable-http` | Web apps (Claude Web, ChatGPT Web), n8n, or team servers | Run `python run_http.py` (locally or in cloud) and connect via `/mcp` URL |
 
 ---
 
@@ -120,12 +120,12 @@ pytest -v
   ```
 - **Start local Custom MCP URL (`Streamable HTTP`):**
   ```bash
-  python server.py --http
+  python run_http.py
   # Live at: http://127.0.0.1:8000/mcp
   ```
 - **Cloud Deploy Command (Render / Railway / Fly.io for 24/7 `https://.../mcp`):**
   ```bash
-  python server.py --http --host 0.0.0.0 --port $PORT
+  python run_http.py --host 0.0.0.0 --port $PORT
   ```
 
 ---
@@ -152,14 +152,14 @@ You only need **one** method per client (they all configure the same connection)
 
 - **Local (`stdio`) — CLI or `mcp_config.json`:**
   ```bash
-  agy mcp add weather-mcp -- /ABSOLUTE/PATH/TO/weather-mcp/.venv/Scripts/python.exe /ABSOLUTE/PATH/TO/weather-mcp/server.py
+  agy mcp add weather-mcp -- /ABSOLUTE/PATH/TO/weather-mcp/.venv/Scripts/python.exe /ABSOLUTE/PATH/TO/weather-mcp/run_stdio.py
   ```
   ```json
   {
     "mcpServers": {
       "weather-mcp": {
         "command": "/ABSOLUTE/PATH/TO/weather-mcp/.venv/Scripts/python.exe",
-        "args": ["/ABSOLUTE/PATH/TO/weather-mcp/server.py"]
+        "args": ["/ABSOLUTE/PATH/TO/weather-mcp/run_stdio.py"]
       }
     }
   }
@@ -173,14 +173,14 @@ You only need **one** method per client (they all configure the same connection)
 
 - **Local (`stdio`) — Claude Desktop JSON or Claude Code CLI:**
   ```bash
-  claude mcp add weather-mcp -- /ABSOLUTE/PATH/TO/weather-mcp/.venv/Scripts/python.exe /ABSOLUTE/PATH/TO/weather-mcp/server.py
+  claude mcp add weather-mcp -- /ABSOLUTE/PATH/TO/weather-mcp/.venv/Scripts/python.exe /ABSOLUTE/PATH/TO/weather-mcp/run_stdio.py
   ```
   ```json
   {
     "mcpServers": {
       "weather-mcp": {
         "command": "/ABSOLUTE/PATH/TO/weather-mcp/.venv/Scripts/python.exe",
-        "args": ["/ABSOLUTE/PATH/TO/weather-mcp/server.py"]
+        "args": ["/ABSOLUTE/PATH/TO/weather-mcp/run_stdio.py"]
       }
     }
   }
@@ -193,12 +193,12 @@ You only need **one** method per client (they all configure the same connection)
 
 - **Local (`stdio`) — CLI or `~/.codex/config.toml`:**
   ```bash
-  codex mcp add weather-mcp -- /ABSOLUTE/PATH/TO/weather-mcp/.venv/Scripts/python.exe /ABSOLUTE/PATH/TO/weather-mcp/server.py
+  codex mcp add weather-mcp -- /ABSOLUTE/PATH/TO/weather-mcp/.venv/Scripts/python.exe /ABSOLUTE/PATH/TO/weather-mcp/run_stdio.py
   ```
   ```toml
   [mcp_servers.weather-mcp]
   command = "/ABSOLUTE/PATH/TO/weather-mcp/.venv/Scripts/python.exe"
-  args = ["/ABSOLUTE/PATH/TO/weather-mcp/server.py"]
+  args = ["/ABSOLUTE/PATH/TO/weather-mcp/run_stdio.py"]
   ```
 - **URL (`Streamable HTTP`) — CLI or `~/.codex/config.toml`:**
   ```bash
@@ -211,7 +211,7 @@ You only need **one** method per client (they all configure the same connection)
 
 ### D) ChatGPT Web
 
-Deploy the server with `python server.py --http --host 0.0.0.0 --port $PORT`, then go to **Settings → Connectors → Add Custom MCP** and paste your `https://your-domain/mcp` URL.
+Deploy the server with `python run_http.py --host 0.0.0.0 --port $PORT`, then go to **Settings → Connectors → Add Custom MCP** and paste your `https://your-domain/mcp` URL.
 
 ### Try These Prompts Once Connected
 - *"What's the current weather in Istanbul?"*
@@ -224,7 +224,9 @@ Deploy the server with `python server.py --http --host 0.0.0.0 --port $PORT`, th
 
 ```text
 weather-mcp/
-├── server.py              # MCPServer (v2), Open-Meteo client, tools, resource, CLI flags
+├── run_stdio.py           # Entrypoint for local stdio transport
+├── run_http.py            # Entrypoint for Streamable HTTP (/mcp URL) transport
+├── server.py              # Shared MCPServer (v2) tools, resource & Open-Meteo client
 ├── tests/
 │   └── test_server.py     # Offline pytest unit tests (mocked HTTP)
 ├── requirements.txt       # mcp[cli]>=2.0.0, httpx, pytest
