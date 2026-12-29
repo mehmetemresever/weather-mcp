@@ -153,7 +153,16 @@ weather-mcp/
 
 ---
 
-## Quickstart
+## Quickstart & Setup (Two Ways to Connect)
+
+An MCP server is just a small program (`server.py`) that must be running somewhere to answer the AI's requests. Depending on where your AI client lives, you can run and connect this server in **two standard ways**:
+
+| Mode | Transport | When to Use | How You Connect |
+| :--- | :--- | :--- | :--- |
+| **Option 1: Local** | `stdio` | Claude Desktop, Cursor, Claude Code on your own machine | No URL — the AI app launches `python server.py` automatically in the background |
+| **Option 2: Custom MCP URL** | `streamable-http` | ChatGPT Web, Claude Web, Cursor Remote, n8n, or sharing with a team | Start `python server.py --http` (locally or in the cloud) and paste the `/mcp` URL |
+
+### 1. Install Dependencies & Verify Tests
 
 ```bash
 python -m venv .venv
@@ -166,15 +175,9 @@ pip install -r requirements.txt
 pytest -v
 ```
 
-### Inspect Interactively with MCP Inspector
+### 2A. Option 1 — Local Mode (`stdio`, No URL Needed)
 
-```bash
-mcp dev server.py
-```
-
-### Connect to Claude Desktop / Cursor
-
-Add this entry to `claude_desktop_config.json` or `.cursor/mcp.json`:
+Add this entry to `claude_desktop_config.json` or `.cursor/mcp.json`. When you open the app, it starts `server.py` for you automatically:
 
 ```json
 {
@@ -185,4 +188,31 @@ Add this entry to `claude_desktop_config.json` or `.cursor/mcp.json`:
     }
   }
 }
+```
+
+### 2B. Option 2 — Custom MCP URL Mode (`Streamable HTTP`)
+
+When an AI app asks you for a **Custom MCP URL** (just like Notion or GitHub MCP), there must be a running server behind that URL:
+
+1. **Run locally to test:**
+   ```bash
+   python server.py --http
+   ```
+   Your local Custom MCP URL is now live at:
+   ```text
+   http://127.0.0.1:8000/mcp
+   ```
+   *(Keep the terminal open while testing — stopping the process stops the URL.)*
+
+2. **Deploy 24/7 for a public `https://.../mcp` URL:**
+   Host this repo on Render, Railway, or Fly.io with the start command:
+   ```bash
+   python server.py --http --host 0.0.0.0 --port $PORT
+   ```
+   Then paste `https://your-app-domain/mcp` into any **Add Custom MCP URL** screen.
+
+### 3. Inspect Interactively with MCP Inspector
+
+```bash
+mcp dev server.py
 ```
